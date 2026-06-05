@@ -61,6 +61,7 @@ export class FirebaseDataService implements DataService {
         totalRatings: (data.totalRatings as number) || 0,
         weight: (data.weight as string) || "",
         dimensions: (data.dimensions as string) || "",
+        minReqDeposit: (data.minReqDeposit as number) || 0,
       };
     });
   }
@@ -130,6 +131,7 @@ export class FirebaseDataService implements DataService {
       totalRatings: (data.totalRatings as number) || 0,
       weight: (data.weight as string) || "",
       dimensions: (data.dimensions as string) || "",
+      minReqDeposit: (data.minReqDeposit as number) || 0,
     };
   }
 

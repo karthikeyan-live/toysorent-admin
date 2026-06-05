@@ -16,6 +16,7 @@ export interface Product {
   totalRatings: number;
   weight: string;
   dimensions: string;
+  minReqDeposit: number;
 }
 
 export type ProductInput = Omit<Product, "id">;

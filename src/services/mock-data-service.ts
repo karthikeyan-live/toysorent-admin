@@ -19,6 +19,7 @@ const mockProducts: Product[] = [
     totalRatings: 234,
     weight: "1.2kg",
     dimensions: "30x20x10 cm",
+    minReqDeposit: 500,
   },
   {
     id: "prod-002",
@@ -38,6 +39,7 @@ const mockProducts: Product[] = [
     totalRatings: 156,
     weight: "2kg",
     dimensions: "40x30x15 cm",
+    minReqDeposit: 400,
   },
   {
     id: "prod-003",
@@ -57,6 +59,7 @@ const mockProducts: Product[] = [
     totalRatings: 512,
     weight: "3kg",
     dimensions: "35x25x12 cm",
+    minReqDeposit: 600,
   },
   {
     id: "prod-004",
@@ -76,6 +79,7 @@ const mockProducts: Product[] = [
     totalRatings: 89,
     weight: "1.5kg",
     dimensions: "25x20x15 cm",
+    minReqDeposit: 800,
   },
   {
     id: "prod-005",
@@ -95,6 +99,7 @@ const mockProducts: Product[] = [
     totalRatings: 345,
     weight: "2.5kg",
     dimensions: "30x25x10 cm",
+    minReqDeposit: 300,
   },
 ];
 

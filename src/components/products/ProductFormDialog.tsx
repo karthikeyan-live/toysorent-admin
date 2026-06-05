@@ -56,6 +56,7 @@ export function ProductFormDialog({
   const [maxRentalWeeks, setMaxRentalWeeks] = useState("4")
   const [weight, setWeight] = useState("")
   const [dimensions, setDimensions] = useState("")
+  const [minReqDeposit, setMinReqDeposit] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -83,6 +84,7 @@ export function ProductFormDialog({
       setMaxRentalWeeks(String(product.maxRentalWeeks))
       setWeight(product.weight)
       setDimensions(product.dimensions)
+      setMinReqDeposit(String(product.minReqDeposit))
     } else {
       setName("")
       setBrand("")
@@ -99,6 +101,7 @@ export function ProductFormDialog({
       setMaxRentalWeeks("4")
       setWeight("")
       setDimensions("")
+      setMinReqDeposit("")
     }
     setError(null)
   }
@@ -170,6 +173,7 @@ export function ProductFormDialog({
           totalRatings: product?.totalRatings ?? 0,
           weight: weight.trim(),
           dimensions: dimensions.trim(),
+          minReqDeposit: parseInt(minReqDeposit, 10) || 0,
         },
         newImageFiles.length > 0 ? newImageFiles : undefined
       )
@@ -395,6 +399,18 @@ export function ProductFormDialog({
                 placeholder="e.g. 30x20x10 cm"
               />
             </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="product-deposit">Min Required Deposit (₹)</Label>
+            <Input
+              id="product-deposit"
+              type="number"
+              step="1"
+              min="0"
+              value={minReqDeposit}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setMinReqDeposit(e.target.value)}
+              placeholder="0"
+            />
           </div>
 
           {error && (

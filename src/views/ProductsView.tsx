@@ -112,6 +112,7 @@ export function ProductsView() {
   const columns: ColumnDef<Product>[] = [
     {
       accessorKey: "name",
+      maxSize: 20,
       header: ({ column }) => {
         const sorted = column.getIsSorted()
         return (
@@ -133,10 +134,10 @@ export function ProductsView() {
         )
       },
       cell: ({ row }) => (
-        <div>
-          <div className="font-medium">{row.original.name}</div>
+        <div className="truncate">
+          <div className="font-medium truncate">{row.original.name}</div>
           {row.original.brand && (
-            <div className="text-xs text-muted-foreground">{row.original.brand}</div>
+            <div className="text-xs text-muted-foreground truncate">{row.original.brand}</div>
           )}
         </div>
       ),
@@ -317,12 +318,15 @@ export function ProductsView() {
       </div>
 
       <div className="overflow-x-auto rounded-lg border">
-        <Table>
+        <Table className="table-fixed w-full">
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header) => (
-                  <TableHead key={header.id}>
+                  <TableHead
+                    key={header.id}
+                    style={header.column.id === "name" ? { width: "20%", maxWidth: "20%" } : undefined}
+                  >
                     {header.isPlaceholder
                       ? null
                       : flexRender(
@@ -381,7 +385,10 @@ export function ProductsView() {
               table.getRowModel().rows.map((row) => (
                 <TableRow key={row.id}>
                   {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id}>
+                    <TableCell
+                      key={cell.id}
+                      style={cell.column.id === "name" ? { width: "20%", maxWidth: "20%" } : undefined}
+                    >
                       {flexRender(
                         cell.column.columnDef.cell,
                         cell.getContext()
