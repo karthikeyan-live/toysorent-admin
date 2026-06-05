@@ -111,6 +111,13 @@ export function ProductsView() {
 
   const columns: ColumnDef<Product>[] = [
     {
+      accessorKey: "id",
+      header: "Product ID",
+      cell: ({ row }) => (
+        <span className="font-mono text-xs">{row.original.id}</span>
+      ),
+    },
+    {
       accessorKey: "name",
       maxSize: 20,
       header: ({ column }) => {

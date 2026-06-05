@@ -5,10 +5,14 @@ import type { Order, OrderStatus } from "@/services/data-service"
  */
 const ORDER_STATUSES: OrderStatus[] = [
   "Order Placed",
-  "Order Confirmed",
+  "Purchasing",
+  "Asset Allocated",
   "Shipped",
-  "Delivered",
-  "Cancelled",
+  "With Customer",
+  "Received from Customer",
+  "Sanitize",
+  "Workshop",
+  "Closed",
 ]
 
 /**

@@ -3,7 +3,7 @@ import type { DataService } from "./data-service";
 import { FirebaseDataService } from "./firebase-data-service";
 import { MockDataService } from "./mock-data-service";
 
-export type { DataService, Product, ProductInput, Order, OrderStatus, DeliveryAddress } from "./data-service";
+export type { DataService, Product, ProductInput, Order, OrderStatus, DeliveryAddress, Asset, AssetInput, AssetStatus, Feedback, Chat, ChatMessage } from "./data-service";
 
 /**
  * Factory function that returns the appropriate DataService implementation.

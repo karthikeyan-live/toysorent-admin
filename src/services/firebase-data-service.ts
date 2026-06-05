@@ -14,7 +14,27 @@ import {
   uploadBytes,
   getDownloadURL,
 } from "firebase/storage";
-import type { DataService, Order, OrderStatus, Product, ProductInput } from "./data-service";
+import type { DataService, Order, OrderStatus, Product, ProductInput, Asset, AssetInput, AssetStatus, Feedback, Chat, ChatMessage } from "./data-service";
+
+function mapAssetDoc(docSnap: { id: string; data: () => Record<string, unknown> }, fallbackProductId: string): Asset {
+  const data = docSnap.data();
+  return {
+    id: docSnap.id,
+    productId: (data.productId as string) || fallbackProductId,
+    status: (data.status as AssetStatus) || "In Warehouse",
+    statusLastUpdatedOn: (data.statusLastUpdatedOn as string) || "",
+    conditionRating: (data.conditionRating as number) || 5,
+    lastUsedOn: (data.lastUsedOn as string) || "",
+    purchasedOn: (data.purchasedOn as string) || "",
+    timesRented: (data.timesRented as number) || 0,
+    weeksRented: (data.weeksRented as number) || 0,
+    warehouseId: (data.warehouseId as string) || "",
+    mrp: (data.mrp as number) || 0,
+    purchasedAmount: (data.purchasedAmount as number) || 0,
+    currentWorthAmount: (data.currentWorthAmount as number) || 0,
+    notes: (data.notes as string) || "",
+  };
+}
 
 export class FirebaseDataService implements DataService {
   private readonly app: FirebaseApp;
@@ -26,7 +46,6 @@ export class FirebaseDataService implements DataService {
   private async uploadImages(productId: string, files: File[]): Promise<string[]> {
     const storage = getStorage(this.app);
     const urls: string[] = [];
-
     for (const file of files) {
       const fileName = `${Date.now()}_${file.name}`;
       const storageRef = ref(storage, `products/${productId}/${fileName}`);
@@ -34,7 +53,6 @@ export class FirebaseDataService implements DataService {
       const url = await getDownloadURL(snapshot.ref);
       urls.push(url);
     }
-
     return urls;
   }
 
@@ -68,24 +86,14 @@ export class FirebaseDataService implements DataService {
 
   async createProduct(product: ProductInput, imageFiles?: File[]): Promise<Product> {
     const db = getFirestore(this.app);
-
-    // Generate a Firestore document ID first
     const docRef = doc(collection(db, "products"));
     const productId = docRef.id;
-
-    // Upload images if provided
     let imageUrls = product.images;
     if (imageFiles && imageFiles.length > 0) {
       const uploadedUrls = await this.uploadImages(productId, imageFiles);
       imageUrls = [...imageUrls, ...uploadedUrls];
     }
-
-    const productData = {
-      ...product,
-      images: imageUrls,
-      id: productId, // Store the ID inside the document as per your schema
-    };
-
+    const productData = { ...product, images: imageUrls, id: productId };
     await setDoc(docRef, productData);
     return { ...productData, id: productId };
   }
@@ -93,22 +101,15 @@ export class FirebaseDataService implements DataService {
   async updateProduct(id: string, product: Partial<ProductInput>, newImageFiles?: File[]): Promise<Product> {
     const db = getFirestore(this.app);
     const docRef = doc(db, "products", id);
-
-    // Upload new images if provided
     let newImageUrls: string[] = [];
     if (newImageFiles && newImageFiles.length > 0) {
       newImageUrls = await this.uploadImages(id, newImageFiles);
     }
-
-    // Merge new image URLs with the existing images in the update
     const updateData = { ...product };
     if (newImageUrls.length > 0) {
       updateData.images = [...(product.images || []), ...newImageUrls];
     }
-
     await updateDoc(docRef, { ...updateData });
-
-    // Fetch the updated document
     const snapshot = await getDocs(collection(db, "products"));
     const updatedDoc = snapshot.docs.find((d) => d.id === id);
     if (!updatedDoc) throw new Error("Product not found after update");
@@ -137,8 +138,7 @@ export class FirebaseDataService implements DataService {
 
   async deleteProduct(id: string): Promise<void> {
     const db = getFirestore(this.app);
-    const docRef = doc(db, "products", id);
-    await deleteDoc(docRef);
+    await deleteDoc(doc(db, "products", id));
   }
 
   async getOrders(): Promise<Order[]> {
@@ -165,6 +165,9 @@ export class FirebaseDataService implements DataService {
         expectedDeliveryDate: (data.expectedDeliveryDate as number) || 0,
         orderPlacedOn: (data.orderPlacedOn as string) || "",
         status: (data.status as OrderStatus) || "Order Placed",
+        statusLastUpdatedOn: (data.statusLastUpdatedOn as string) || "",
+        assetId: (data.assetId as string) || "",
+        notes: (data.notes as string) || "",
         deliveryAddress: {
           addressId: address.addressId || "",
           addressLine1: address.addressLine1 || "",
@@ -178,5 +181,144 @@ export class FirebaseDataService implements DataService {
         },
       };
     });
+  }
+
+  async getAssets(): Promise<Asset[]> {
+    const db = getFirestore(this.app);
+    const snapshot = await getDocs(collection(db, "assets"));
+    const assets: Asset[] = [];
+    for (const productDoc of snapshot.docs) {
+      const productId = productDoc.id;
+      const assetsSnapshot = await getDocs(collection(db, "assets", productId, "assets"));
+      for (const assetDoc of assetsSnapshot.docs) {
+        assets.push(mapAssetDoc(assetDoc, productId));
+      }
+    }
+    return assets;
+  }
+
+  async createAsset(asset: AssetInput): Promise<Asset> {
+    const db = getFirestore(this.app);
+    const docRef = doc(collection(db, "assets", asset.productId, "assets"));
+    const assetId = docRef.id;
+    const assetData = { ...asset, id: assetId, statusLastUpdatedOn: new Date().toISOString() };
+    await setDoc(docRef, assetData);
+    return { ...assetData, id: assetId };
+  }
+
+  async updateAsset(productId: string, assetId: string, asset: Partial<AssetInput>): Promise<Asset> {
+    const db = getFirestore(this.app);
+    const docRef = doc(db, "assets", productId, "assets", assetId);
+    const updateData = { ...asset };
+    if (asset.status) {
+      updateData.statusLastUpdatedOn = new Date().toISOString();
+    }
+    await updateDoc(docRef, { ...updateData });
+    const snapshot = await getDocs(collection(db, "assets", productId, "assets"));
+    const updatedDoc = snapshot.docs.find((d) => d.id === assetId);
+    if (!updatedDoc) throw new Error("Asset not found after update");
+    return mapAssetDoc(updatedDoc, productId);
+  }
+
+  async deleteAsset(productId: string, assetId: string): Promise<void> {
+    const db = getFirestore(this.app);
+    await deleteDoc(doc(db, "assets", productId, "assets", assetId));
+  }
+
+  async getAssetsByProductId(productId: string): Promise<Asset[]> {
+    const db = getFirestore(this.app);
+    const snapshot = await getDocs(collection(db, "assets", productId, "assets"));
+    return snapshot.docs.map((docSnap) => mapAssetDoc(docSnap, productId));
+  }
+
+  async updateOrderStatus(orderId: string, status: OrderStatus): Promise<void> {
+    const db = getFirestore(this.app);
+    await updateDoc(doc(db, "orders", orderId), { status, statusLastUpdatedOn: new Date().toISOString() });
+  }
+
+  async allocateAssetToOrder(orderId: string, productId: string, assetId: string, orderStatus?: OrderStatus): Promise<void> {
+    const db = getFirestore(this.app);
+    const now = new Date().toISOString();
+    const status = orderStatus || "Asset Allocated";
+    await updateDoc(doc(db, "orders", orderId), { status, assetId, statusLastUpdatedOn: now });
+    await updateDoc(doc(db, "assets", productId, "assets", assetId), { status: "Allocated", statusLastUpdatedOn: now });
+  }
+
+  async closeOrder(orderId: string, productId: string, assetId: string, assetStatus: "In Warehouse" | "Totaled"): Promise<void> {
+    const db = getFirestore(this.app);
+    const now = new Date().toISOString();
+    await updateDoc(doc(db, "orders", orderId), { status: "Closed", statusLastUpdatedOn: now });
+    if (assetId) {
+      await updateDoc(doc(db, "assets", productId, "assets", assetId), { status: assetStatus, statusLastUpdatedOn: now });
+    }
+  }
+
+  async updateOrderNotes(orderId: string, notes: string): Promise<void> {
+    const db = getFirestore(this.app);
+    await updateDoc(doc(db, "orders", orderId), { notes });
+  }
+
+  async updateAssetNotes(productId: string, assetId: string, notes: string): Promise<void> {
+    const db = getFirestore(this.app);
+    await updateDoc(doc(db, "assets", productId, "assets", assetId), { notes });
+  }
+
+  async getFeedbacks(): Promise<Feedback[]> {
+    const db = getFirestore(this.app);
+    const snapshot = await getDocs(collection(db, "feedback"));
+    return snapshot.docs.map((docSnap) => {
+      const data = docSnap.data();
+      return {
+        id: docSnap.id,
+        feedback: (data.feedback as string) || "",
+        timestamp: (data.timestamp as number) || 0,
+        userId: (data.userId as string) || "",
+        isRead: (data.isRead as boolean) ?? false,
+      };
+    });
+  }
+
+  async markFeedbackAsRead(feedbackId: string): Promise<void> {
+    const db = getFirestore(this.app);
+    await updateDoc(doc(db, "feedback", feedbackId), { isRead: true });
+  }
+
+  async getChats(): Promise<Chat[]> {
+    const db = getFirestore(this.app);
+    const snapshot = await getDocs(collection(db, "chat"));
+    return snapshot.docs.map((docSnap) => {
+      const data = docSnap.data();
+      return {
+        id: docSnap.id,
+        messages: (data.messages as ChatMessage[]) || [],
+      };
+    });
+  }
+
+  async getChat(userId: string): Promise<Chat> {
+    const db = getFirestore(this.app);
+    const snapshot = await getDocs(collection(db, "chat"));
+    const chatDoc = snapshot.docs.find((d) => d.id === userId);
+    if (!chatDoc) return { id: userId, messages: [] };
+    const data = chatDoc.data();
+    return {
+      id: chatDoc.id,
+      messages: (data.messages as ChatMessage[]) || [],
+    };
+  }
+
+  async sendChatMessage(userId: string, text: string): Promise<void> {
+    const db = getFirestore(this.app);
+    const chatRef = doc(db, "chat", userId);
+    const snapshot = await getDocs(collection(db, "chat"));
+    const chatDoc = snapshot.docs.find((d) => d.id === userId);
+    const existing = chatDoc ? (chatDoc.data().messages as ChatMessage[]) || [] : [];
+    const newMessage: ChatMessage = { sender: "admin", text, timestamp: Date.now() };
+    await updateDoc(chatRef, { messages: [...existing, newMessage] });
+  }
+
+  async deleteChat(userId: string): Promise<void> {
+    const db = getFirestore(this.app);
+    await deleteDoc(doc(db, "chat", userId));
   }
 }

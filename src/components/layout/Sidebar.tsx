@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom"
-import { LayoutDashboard, Package, ShoppingCart } from "lucide-react"
+import { LayoutDashboard, Package, ShoppingCart, Box, MessageSquare, MessagesSquare } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { ThemeToggle } from "@/components/theme-toggle"
 
@@ -13,6 +13,9 @@ const navItems: NavItem[] = [
   { label: "Dashboard", path: "/", icon: LayoutDashboard },
   { label: "Products", path: "/products", icon: Package },
   { label: "Orders", path: "/orders", icon: ShoppingCart },
+  { label: "Assets", path: "/assets", icon: Box },
+  { label: "Feedback", path: "/feedback", icon: MessageSquare },
+  { label: "Chat", path: "/chat", icon: MessagesSquare },
 ]
 
 interface SidebarProps {
