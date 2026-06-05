@@ -28,11 +28,37 @@ export type OrderStatus =
   | "Delivered"
   | "Cancelled";
 
+export interface DeliveryAddress {
+  addressId: string;
+  addressLine1: string;
+  addressLine2: string;
+  city: string;
+  contactName: string;
+  landmark: string;
+  phoneNumber: string;
+  pincode: string;
+  state: string;
+}
+
 export interface Order {
   id: string;
-  customerName: string;
-  orderDate: Date;
+  orderId: string;
+  userId: string;
+  productId: string;
+  productName: string;
+  productImage: string;
+  quantity: number;
+  rentWeeks: number;
+  rentAmount: number;
+  discount: number;
+  totalPaidAmount: number;
+  depositFrozen: number;
+  depositShortFall: number;
+  deliveryCharges: number;
+  expectedDeliveryDate: number;
+  orderPlacedOn: string;
   status: OrderStatus;
+  deliveryAddress: DeliveryAddress;
 }
 
 export interface DataService {

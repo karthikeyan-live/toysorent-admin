@@ -144,11 +144,39 @@ export class FirebaseDataService implements DataService {
   async getOrders(): Promise<Order[]> {
     const db = getFirestore(this.app);
     const snapshot = await getDocs(collection(db, "orders"));
-    return snapshot.docs.map((docSnap) => ({
-      id: docSnap.id,
-      customerName: docSnap.data().customerName as string,
-      orderDate: (docSnap.data().orderDate as { toDate(): Date }).toDate(),
-      status: docSnap.data().status as OrderStatus,
-    }));
+    return snapshot.docs.map((docSnap) => {
+      const data = docSnap.data();
+      const address = (data.deliveryAddress as Record<string, string>) || {};
+      return {
+        id: docSnap.id,
+        orderId: (data.orderId as string) || docSnap.id,
+        userId: (data.userId as string) || "",
+        productId: (data.productId as string) || "",
+        productName: (data.productName as string) || "",
+        productImage: (data.productImage as string) || "",
+        quantity: (data.quantity as number) || 1,
+        rentWeeks: (data.rentWeeks as number) || 0,
+        rentAmount: (data.rentAmount as number) || 0,
+        discount: (data.discount as number) || 0,
+        totalPaidAmount: (data.totalPaidAmount as number) || 0,
+        depositFrozen: (data.depositFrozen as number) || 0,
+        depositShortFall: (data.depositShortFall as number) || 0,
+        deliveryCharges: (data.deliveryCharges as number) || 0,
+        expectedDeliveryDate: (data.expectedDeliveryDate as number) || 0,
+        orderPlacedOn: (data.orderPlacedOn as string) || "",
+        status: (data.status as OrderStatus) || "Order Placed",
+        deliveryAddress: {
+          addressId: address.addressId || "",
+          addressLine1: address.addressLine1 || "",
+          addressLine2: address.addressLine2 || "",
+          city: address.city || "",
+          contactName: address.contactName || "",
+          landmark: address.landmark || "",
+          phoneNumber: address.phoneNumber || "",
+          pincode: address.pincode || "",
+          state: address.state || "",
+        },
+      };
+    });
   }
 }

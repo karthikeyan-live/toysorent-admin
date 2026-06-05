@@ -11,6 +11,7 @@ function App() {
         <Route path="/" element={<DashboardView />} />
         <Route path="/products" element={<ProductsView />} />
         <Route path="/orders" element={<OrdersView />} />
+        <Route path="/orders/:orderId" element={<OrdersView />} />
       </Routes>
     </AppShell>
   )

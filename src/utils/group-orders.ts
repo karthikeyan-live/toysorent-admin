@@ -15,9 +15,6 @@ const ORDER_STATUSES: OrderStatus[] = [
  * Groups an array of orders by their status into a record keyed by OrderStatus.
  * Each status is always present as a key, even if no orders have that status.
  * Each order appears in exactly one group matching its status.
- *
- * @param orders - Array of Order objects to group
- * @returns A record mapping each OrderStatus to its array of orders
  */
 export function groupOrdersByStatus(
   orders: Order[]
@@ -27,7 +24,9 @@ export function groupOrdersByStatus(
   ) as Record<OrderStatus, Order[]>
 
   for (const order of orders) {
-    grouped[order.status].push(order)
+    if (grouped[order.status]) {
+      grouped[order.status].push(order)
+    }
   }
 
   return grouped
